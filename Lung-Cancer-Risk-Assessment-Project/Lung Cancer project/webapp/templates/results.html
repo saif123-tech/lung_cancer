@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Results</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Lung Cancer Risk Assessment Results</h1>
+        </header>
+
+        <div id="result" class="result-container">
+            <h2><i class="fas fa-check-circle"></i> Risk Assessment Result</h2>
+            <div id="predictionResult"></div>
+        </div>
+
+        <div id="error" class="error-container" style="display: none;">
+            <h2><i class="fas fa-exclamation-circle"></i> Error</h2>
+            <div id="errorMessage"></div>
+        </div>
+
+        <button class="back-btn" onclick="window.location.href='/'">Back to Assessment</button>
+    </div>
+
+    <script>
+        // Function to display results
+        function displayResults(result) {
+            const riskClass = result.prediction === 1 ? 'risk-high' : 'risk-low';
+            const riskText = result.prediction_label;
+            const confidence = (result.confidence * 100).toFixed(1);
+            
+            const html = `
+                <div class="risk-assessment">
+                    <h3 class="${riskClass}">Risk Level: ${riskText}</h3>
+                    <div class="confidence-level">
+                        <h3><i class="fas fa-chart-line"></i> Model Confidence Level</h3>
+                        <div class="confidence-meter">
+                            <div class="confidence-fill" style="width: ${confidence}%">${confidence}%</div>
+                        </div>
+                        <div class="confidence-text">Confidence: ${confidence}%</div>
+                        <div class="confidence-description">
+                            ${confidence > 80 ? 'High confidence in prediction' : 
+                             confidence > 60 ? 'Moderate confidence in prediction' : 
+                             'Low confidence - consider consulting a healthcare professional'}
+                        </div>
+                    </div>
+                    <div class="probabilities">
+                        <p><strong>Probability of High Risk:</strong> ${(result.probability_high_risk * 100).toFixed(1)}%</p>
+                        <p><strong>Probability of Low Risk:</strong> ${(result.probability_low_risk * 100).toFixed(1)}%</p>
+                    </div>
+                    <div class="feature-list">
+                        <h3>Features Used:</h3>
+                        <ul>
+                            ${Object.entries(result.features_used)
+                                .map(([key, value]) => `<li><strong>${formatFeatureName(key)}:</strong> ${formatFeatureValue(key, value)}</li>`)
+                                .join('')}
+                        </ul>
+                    </div>
+                    <div class="health-recommendations">
+                        <h3><i class="fas fa-heartbeat"></i> Health Recommendations:</h3>
+                        <ul>
+                            ${result.health_recommendations.map(rec => `<li><i class="fas fa-check-circle"></i> ${rec}</li>`).join('')}
+                        </ul>
+                    </div>
+                    <div class="key-factors">
+                        <h3><i class="fas fa-exclamation-triangle"></i> Key Factors:</h3>
+                        <ul>
+                            ${result.key_factors.map(factor => `<li><i class="fas fa-info-circle"></i> ${factor}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('predictionResult').innerHTML = html;
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+        }
+
+        function formatFeatureName(name) {
+            return name.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
+        }
+
+        function formatFeatureValue(name, value) {
+            if (name === 'GENDER') return value === 0 ? 'Male' : 'Female';
+            if (name === 'AGE') return Math.round(value);
+            return value === 1 ? 'No/Mild' : 'Yes/Severe';
+        }
+    </script>
+</body>
+</html>
